@@ -19,8 +19,8 @@
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.42/lombok-1.18.42.jar" />
         </processorPath>
         <module name="vendor-service" />
-        <module name="auth-service" />
         <module name="cart-service" />
+        <module name="auth-service" />
         <module name="payment-service" />
         <module name="inventory-service" />
         <module name="product-service" />
