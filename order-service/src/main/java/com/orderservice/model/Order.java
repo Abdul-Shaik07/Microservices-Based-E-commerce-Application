@@ -18,7 +18,7 @@ public class Order {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long orderId;
     private Long userId;
-    private Double totalAmount;
+    private Double totalPrice;
     @CreatedDate
     private LocalDateTime createdAt;
     @Enumerated(EnumType.STRING)

@@ -29,7 +29,7 @@ public class CartController {
     }
     @GetMapping("/getCart/{userId}")
     public ResponseEntity<CartResponse> getCart(@PathVariable Long userId) {
-        return ResponseEntity.ok(iCartService.getCart(userId))
+        return ResponseEntity.ok(iCartService.getCart(userId));
     }
     @DeleteMapping("/clearCart/{userId}")
     public ResponseEntity<String> clearCart(@PathVariable Long userId) {
