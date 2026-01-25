@@ -1,6 +1,4 @@
 package com.orderservice.controller;
-
-import com.orderservice.dto.PlaceOrderRequest;
 import com.orderservice.response.OrderResponse;
 import com.orderservice.service.IOrderService;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +15,8 @@ public class OrderController {
     private final IOrderService iOrderService;
 
     @PostMapping("/placeOrder")
-    public ResponseEntity<OrderResponse> placeOrder(@RequestBody PlaceOrderRequest placeOrderRequest) {
-        return ResponseEntity.ok(iOrderService.placeOrder(placeOrderRequest));
+    public ResponseEntity<OrderResponse> placeOrder(@RequestHeader("X-USER-ID") Long userId) {
+        return ResponseEntity.ok(iOrderService.placeOrder(userId));
     }
 
     @PutMapping("/updateOrder/{orderId}")

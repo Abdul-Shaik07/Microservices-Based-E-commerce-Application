@@ -1,5 +1,6 @@
 package com.java.authservice.dto;
 
+import com.java.authservice.model.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -23,4 +24,5 @@ public class UserRequest {
     @NotBlank(message = "mobile number is required")
     @Pattern(regexp = "^[6-9][0-9]{9}$", message = "Invalid mobile number")
     private String mobileNumber;
+    private Role role;
 }

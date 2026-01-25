@@ -1,6 +1,11 @@
 server:
   port: 8080
 
+
+jwt:
+  secret: ${jwt.secret}
+
+
 spring:
   application:
     name: api-gateway
@@ -9,14 +14,25 @@ spring:
       server:
         webflux:
           routes:
+            # ---------------- AUTH SERVICE ----------------
+            - id: auth-service
+              uri: lb://AUTH-SERVICE
+              predicates:
+                - Path=/auth/api/**
+
+            # ---------------- PRODUCT SERVICE ----------------
             - id: product-service
               uri: lb://PRODUCT-SERVICE
               predicates:
                 - Path=/products/api/**
+
+            # ---------------- CART SERVICE ----------------
             - id: cart-service
               uri: lb://CART-SERVICE
               predicates:
                   - Path=/cart/api/**
+
+            # ---------------- ORDER SERVICE ----------------
             - id: order-service
               uri: lb://ORDER-SERVICE
               predicates:

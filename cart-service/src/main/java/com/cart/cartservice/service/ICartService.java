@@ -7,7 +7,7 @@ import com.cart.cartservice.repository.CartRepository;
 import com.cart.cartservice.response.CartResponse;
 
 public interface ICartService {
-    CartResponse addToCart(AddToCartRequest addToCartRequest);
+    CartResponse addToCart(AddToCartRequest addToCartRequest, Long userId);
     CartResponse updateQuantity(UpdateQuantityRequest updateQuantityRequest, Long userId);
     CartResponse removeItem(Long userId, Long productId);
     CartResponse getCart(Long userId);

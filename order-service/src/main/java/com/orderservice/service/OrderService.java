@@ -1,7 +1,6 @@
 package com.orderservice.service;
 
 import com.orderservice.client.CartClient;
-import com.orderservice.dto.PlaceOrderRequest;
 import com.orderservice.model.Order;
 import com.orderservice.model.OrderItem;
 import com.orderservice.model.OrderStatus;
@@ -27,15 +26,15 @@ public class OrderService implements IOrderService {
     private final OrderRepository orderRepository;
     private final CartClient cartClient;
     @Override
-    public OrderResponse placeOrder(PlaceOrderRequest placeOrderRequest) {
+    public OrderResponse placeOrder(Long userId) {
 
-        CartResponse cart = cartClient.getCart(placeOrderRequest.getUserId());
+        CartResponse cart = cartClient.getCart(userId);
         if(cart.getCartItemResponse() == null || cart.getCartItemResponse().isEmpty()) {
             throw new RuntimeException("item doesn't present");
         }
 
         Order order = new Order();
-        order.setUserId(cart.getUserId());
+        order.setUserId(userId);
         order.setTotalPrice(cart.getTotalPrice());
         order.setStatus(OrderStatus.ORDERED);
         order.setCreatedAt(LocalDateTime.now());
@@ -89,7 +88,7 @@ public class OrderService implements IOrderService {
     @Override
     public Page<OrderResponse> getOrdersByPaginationWithUserId(Long userId, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size);
-        Page<Order> ordersByPaginationWithUserId = orderRepository.getOrdersByPaginationWithUserId(userId, pageRequest);
+        Page<Order> ordersByPaginationWithUserId = orderRepository.findByUserId(userId, pageRequest);
         return ordersByPaginationWithUserId.map(this::mapToResponse);
     }
 

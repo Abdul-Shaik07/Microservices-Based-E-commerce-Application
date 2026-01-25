@@ -12,5 +12,5 @@ import java.util.List;
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> getOrdersByUserId(Long userId);
-    Page<Order> getOrdersByPaginationWithUserId(Long userId, Pageable pageable);
+    Page<Order> findByUserId(Long userId, Pageable pageable);
 }

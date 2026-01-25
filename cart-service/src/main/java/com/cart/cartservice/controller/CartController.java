@@ -16,11 +16,11 @@ public class CartController {
     private final ICartService iCartService;
 
     @PostMapping("/addToCart")
-    public ResponseEntity<CartResponse> addToCart(@RequestBody AddToCartRequest addToCartRequest) {
-        return ResponseEntity.ok(iCartService.addToCart(addToCartRequest));
+    public ResponseEntity<CartResponse> addToCart(@RequestBody AddToCartRequest addToCartRequest, @RequestHeader("X-USER-ID") Long userId) {
+        return ResponseEntity.ok(iCartService.addToCart(addToCartRequest, userId));
     }
     @PutMapping("/updateQuantity/{userId}")
-    public ResponseEntity<CartResponse> updateQuantity(UpdateQuantityRequest updateQuantityRequest, Long userId) {
+    public ResponseEntity<CartResponse> updateQuantity(@RequestBody UpdateQuantityRequest updateQuantityRequest, @RequestHeader("X-USER-ID") Long userId) {
         return ResponseEntity.ok(iCartService.updateQuantity(updateQuantityRequest, userId));
     }
     @DeleteMapping("/{userId}/removeItem/{productId}")

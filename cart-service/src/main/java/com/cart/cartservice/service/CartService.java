@@ -28,13 +28,13 @@ public class CartService implements ICartService {
     private final ModelMapper modelMapper;
 
     @Override
-    public CartResponse addToCart(AddToCartRequest addToCartRequest) {
+    public CartResponse addToCart(AddToCartRequest addToCartRequest, Long userId) {
         // fetch the product id from product-service using feign client.
         ProductResponse productById = productClient.findProductById(addToCartRequest.getProductId());
 
         // find the cart that it is available or not, if not it's create a new cart with particular user.
-        Cart cartById = cartRepository.findById(addToCartRequest.getUserId())
-                                        .orElse(new Cart(addToCartRequest.getUserId(), 0.0, new ArrayList<>()));
+        Cart cartById = cartRepository.findById(userId)
+                                        .orElse(new Cart(userId, 0.0, new ArrayList<>()));
         // checking the product will be in the cart or not.
         Optional<CartItem> existingProduct = cartById.getCartItems()
                 .stream()

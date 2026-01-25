@@ -1,10 +1,17 @@
 package com.java.authservice.service;
 
 import com.java.authservice.dto.UserRequest;
+import com.java.authservice.model.Role;
+import com.java.authservice.model.UserEntity;
 import com.java.authservice.repository.UserRepository;
 import com.java.authservice.response.UserResponse;
+import com.java.authservice.securityservice.JwtService;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import org.modelmapper.ModelMapper;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,13 +20,48 @@ public class AuthService implements IAuthService {
 
     private final UserRepository userRepository;
 
+    private final BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder();
+
+    private final ModelMapper modelMapper;
+
+    private final AuthenticationManager authenticationManager;
+
+    private final JwtService jwtService;
+
+
     @Override
     public UserResponse registerUser(UserRequest userRequest) {
-        return null;
+
+        UserEntity userEntity = modelMapper.map(userRequest, UserEntity.class);
+        userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getPassword()));
+        userEntity.setRole(Role.ADMIN);
+        userRepository.save(userEntity);
+        return mapToResponse(userEntity);
     }
 
     @Override
-    public UserResponse findByUsername(String username) {
-        return null;
+    public String login(UserRequest userRequest) {
+
+
+        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken
+                = new UsernamePasswordAuthenticationToken(userRequest.getUsername(), userRequest.getPassword());
+        boolean authenticated = authenticationManager.authenticate(usernamePasswordAuthenticationToken)
+                .isAuthenticated();
+        if(!authenticated) {
+            throw new RuntimeException("Invalid Credentials!, Please Login with your correct credentials");
+        }
+        return jwtService.generateToken(userRequest.getUsername());
+    }
+
+
+    private UserResponse mapToResponse(UserEntity userEntity) {
+//        UserResponse userResponse = new UserResponse();
+//        userResponse.setUsername(userEntity.getUsername());
+//        userResponse.setPassword(userEntity.getPassword());
+//        userResponse.setEmail(userEntity.getEmail());
+//        userResponse.setMobileNumber(userEntity.getMobileNumber());
+//        userResponse.setRole(userEntity.getRole());
+        return modelMapper.map(userEntity, UserResponse.class);
+
     }
 }

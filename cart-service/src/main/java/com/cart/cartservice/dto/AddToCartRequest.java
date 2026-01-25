@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class AddToCartRequest {
-    private Long userId;
+//    private Long userId;
     private Long productId;
     private Integer quantity;
 }

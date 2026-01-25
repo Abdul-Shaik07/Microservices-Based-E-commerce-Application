@@ -7,6 +7,6 @@ import com.java.authservice.response.UserResponse;
 public interface IAuthService {
 
     UserResponse registerUser(UserRequest userRequest);
-    UserResponse findByUsername(String username);
+    String login(UserRequest userRequest);
 
 }
