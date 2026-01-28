@@ -34,7 +34,8 @@ public class JwtService {
     }
 
     public void validateToken(String token) {
-        extractAllClaims(token); // throws exception if invalid
+
+        extractAllClaims(token) ; // throws exception if invalid
     }
 
     public String extractRole(String token) {

@@ -14,6 +14,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService implements IAuthService {
@@ -50,7 +52,9 @@ public class AuthService implements IAuthService {
         if(!authenticated) {
             throw new RuntimeException("Invalid Credentials!, Please Login with your correct credentials");
         }
-        return jwtService.generateToken(userRequest.getUsername());
+
+        UserEntity byUsername = userRepository.findByUsername(userRequest.getUsername());
+        return jwtService.generateToken(byUsername.getUsername(), byUsername.getRole().name());
     }
 
 
