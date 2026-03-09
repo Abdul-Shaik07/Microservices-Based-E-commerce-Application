@@ -11,8 +11,13 @@ import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -32,25 +37,37 @@ public class AuthService implements IAuthService {
     @Override
     public UserResponse registerUser(UserRequest userRequest) {
 
+        System.out.println("first debug");
+
         UserEntity userEntity = modelMapper.map(userRequest, UserEntity.class);
         userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getPassword()));
         userEntity.setRole(Role.ADMIN);
+        System.out.println("checking ...");
         userRepository.save(userEntity);
         return mapToResponse(userEntity);
     }
 
     @Override
-    public String login(UserRequest userRequest) {
+    public Map<String, String> login(UserRequest userRequest) {
 
 
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken
                 = new UsernamePasswordAuthenticationToken(userRequest.getUsername(), userRequest.getPassword());
-        boolean authenticated = authenticationManager.authenticate(usernamePasswordAuthenticationToken)
-                .isAuthenticated();
-        if(!authenticated) {
-            throw new RuntimeException("Invalid Credentials!, Please Login with your correct credentials");
-        }
-        return jwtService.generateToken(userRequest.getUsername());
+        Authentication authentication = authenticationManager.authenticate(usernamePasswordAuthenticationToken);
+//        if(!authenticated) {
+//            throw new RuntimeException("Invalid Credentials!, Please Login with your correct credentials");
+//        }
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        assert userDetails != null;
+        String role = userDetails.getAuthorities()
+                .stream()
+                .findFirst()
+                .get()
+                .getAuthority();
+        Map<String, String> response = new HashMap<>();
+        response.put("token", jwtService.generateToken(userRequest.getUsername(), role));
+        response.put("role", role);
+        return response;
     }
 
 

@@ -4,6 +4,7 @@ import com.productservice.response.ProductResponse;
 import com.productservice.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -16,12 +17,14 @@ public class ProductController {
 
     @PostMapping("/registerProduct")
     public ResponseEntity<ProductResponse> registerProduct(@RequestBody ProductDto productDto) {
-        return ResponseEntity.ok(productService.registerProduct(productDto));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(productService.registerProduct(productDto));
     }
 
     @PutMapping("/updateProduct/{id}")
     public ResponseEntity<ProductResponse> updateProduct(@PathVariable Long id, @RequestBody ProductDto productDto) {
-        return ResponseEntity.ok(productService.updateProduct(productDto, id));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(productService.updateProduct(productDto, id));
     }
 
     @GetMapping("/findAllProducts")

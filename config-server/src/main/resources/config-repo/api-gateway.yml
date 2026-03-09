@@ -1,42 +1,79 @@
 server:
   port: 8080
 
-
 jwt:
-  secret: ${jwt.secret}
-
+  secret: ${JWT_SECRET}
 
 spring:
   application:
     name: api-gateway
   cloud:
     gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
       server:
         webflux:
           routes:
-            # ---------------- AUTH SERVICE ----------------
             - id: auth-service
               uri: lb://AUTH-SERVICE
               predicates:
                 - Path=/auth/api/**
 
-            # ---------------- PRODUCT SERVICE ----------------
             - id: product-service
               uri: lb://PRODUCT-SERVICE
               predicates:
                 - Path=/products/api/**
 
-            # ---------------- CART SERVICE ----------------
             - id: cart-service
               uri: lb://CART-SERVICE
               predicates:
-                  - Path=/cart/api/**
+                - Path=/cart/api/**
 
-            # ---------------- ORDER SERVICE ----------------
             - id: order-service
               uri: lb://ORDER-SERVICE
               predicates:
-                  - Path=/order/api/**
+                - Path=/order/api/**
 
+#  cloud:
+#    gateway:
+#      routes:
+#        - id: auth-service
+#          uri: lb://AUTH-SERVICE
+#          predicates:
+#            - Path=/auth/api/**
+#
+#        - id: product-service
+#          uri: lb://PRODUCT-SERVICE
+#          predicates:
+#            - Path=/products/api/**
+#
+#        - id: cart-service
+#          uri: lb://CART-SERVICE
+#          predicates:
+#            - Path=/cart/api/**
+#
+#        - id: order-service
+#          uri: lb://ORDER-SERVICE
+#          predicates:
+#            - Path=/order/api/**
 
-
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    gateway:
+          enabled: true

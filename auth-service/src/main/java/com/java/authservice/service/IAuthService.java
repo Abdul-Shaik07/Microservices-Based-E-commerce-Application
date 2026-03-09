@@ -4,9 +4,11 @@ import com.java.authservice.dto.UserRequest;
 import com.java.authservice.model.UserEntity;
 import com.java.authservice.response.UserResponse;
 
+import java.util.Map;
+
 public interface IAuthService {
 
     UserResponse registerUser(UserRequest userRequest);
-    String login(UserRequest userRequest);
+    Map<String, String> login(UserRequest userRequest);
 
 }

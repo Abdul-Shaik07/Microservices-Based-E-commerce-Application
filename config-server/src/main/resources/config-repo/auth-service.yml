@@ -15,4 +15,4 @@ server:
   port: 8081
 
 jwt:
-  secret: ${jwt.secret}
+  secret: ${JWT_SECRET}
