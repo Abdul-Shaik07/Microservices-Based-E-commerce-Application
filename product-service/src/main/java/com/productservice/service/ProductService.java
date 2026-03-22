@@ -8,13 +8,24 @@ import com.productservice.model.Product;
 import com.productservice.repository.ProductRepository;
 import com.productservice.response.ProductResponse;
 import lombok.RequiredArgsConstructor;
+import org.apache.hc.client5.http.entity.mime.MultipartPart;
 import org.modelmapper.ModelMapper;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.CachePut;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,14 +33,19 @@ import java.util.stream.Collectors;
 public class ProductService implements IProductService{
     private final ProductRepository productRepository;
     private final ModelMapper modelMapper;
+
+
     @Override
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponse registerProduct(ProductDto productDto) {
-        Product product = modelMapper.map(productDto, Product.class);
+
+        Product product = modelMapper.map(productDto, Product.class);git branch
         Product savedProduct = productRepository.save(product);
         return mapToResponse(savedProduct);
     }
 
     @Override
+    @CacheEvict(value = "products", allEntries = true)
     public ProductResponse updateProduct(ProductDto productDto, Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductIdNotFoundException("Id is not found to update"));
@@ -39,16 +55,18 @@ public class ProductService implements IProductService{
     }
 
     @Override
+    @Cacheable(value = "products")
     public List<ProductResponse> findAllProducts() {
         List<Product> products = productRepository.findAll();
-        if(products.isEmpty()) {
-            throw new ProductsNotFoundException("products not found");
-        }
+//        if(products.isEmpty()) {
+//            throw new ProductsNotFoundException("products not found");
+//        }
         return products.stream()
                 .map(this::mapToResponse).collect(Collectors.toList());
     }
 
     @Override
+    @CacheEvict(value = "products", allEntries = true)
     public String deleteProductById(Long id) {
         if(productRepository.existsById(id)) {
             productRepository.deleteById(id);
@@ -59,6 +77,7 @@ public class ProductService implements IProductService{
     }
 
     @Override
+    @Cacheable(value = "products", key = "#id")
     public ProductResponse findProductById(Long id) {
         Product returningProduct = productRepository.findById(id)
                 .orElseThrow(() -> new ProductIdNotFoundException("Product Id doesn't exist to get the product"));
@@ -66,6 +85,7 @@ public class ProductService implements IProductService{
     }
 
     @Override
+    @Cacheable(value = "products", key = "#productName")
     public List<ProductResponse> findProductByName(String productName) {
         List<Product> byProductName = productRepository.findByProductName(productName);
         if(byProductName.isEmpty()) {
@@ -77,6 +97,7 @@ public class ProductService implements IProductService{
     }
 
     @Override
+    @Cacheable(value = "products", key = "#category")
     public List<ProductResponse> findProductByCategory(String category) {
         List<Product> productByCategory = productRepository.findProductByCategory(category);
         if(productByCategory.isEmpty()) {
@@ -88,6 +109,7 @@ public class ProductService implements IProductService{
     }
 
     @Override
+    @Cacheable(value = "products", key = "#page + ' - ' + #size + ' - ' + #sortBy")
     public Page<ProductResponse> findAllProductsByPagination(int page, int size, String sortBy) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
         Page<Product> allProducts = productRepository.findAll(pageRequest);

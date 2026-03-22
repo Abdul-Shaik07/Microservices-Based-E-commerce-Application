@@ -41,7 +41,7 @@ public class AuthService implements IAuthService {
 
         UserEntity userEntity = modelMapper.map(userRequest, UserEntity.class);
         userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getPassword()));
-        userEntity.setRole(Role.ADMIN);
+        userEntity.setRole(Role.USER);
         System.out.println("checking ...");
         userRepository.save(userEntity);
         return mapToResponse(userEntity);
