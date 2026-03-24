@@ -12,6 +12,9 @@ import java.util.List;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findProductByCategory(String category);
-    List<Product> findByProductName(String productName);
+    //List<Product> findByProductName(String productName);
+    Page<Product> findByIsDeletedFalse(Pageable pageable);
+    Page<Product> findByIsDeletedTrue(Pageable pageable);
+    List<Product> findByProductNameAndIsDeletedFalse(String name);
 
 }
