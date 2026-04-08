@@ -7,11 +7,12 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
-public class OrderResponse {
+public class  OrderResponse {
     private Long userId;
     private Long orderId;
     private Double totalPrice;
     private OrderStatus orderStatus;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private List<OrderItemResponse> orderItemResponse;
 }

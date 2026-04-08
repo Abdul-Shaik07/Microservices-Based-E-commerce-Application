@@ -6,6 +6,7 @@ import lombok.Data;
 public class OrderItemResponse {
     private Long productId;
     private String productName;
+    private String description;
     private Double price;
     private Integer quantity;
 }

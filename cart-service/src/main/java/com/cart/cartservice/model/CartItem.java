@@ -15,6 +15,7 @@ public class CartItem {
     private Long id;
     private Long productId;
     private String productName;
+    private String description;
     private Double price;
     private Integer quantity;
     @ManyToOne

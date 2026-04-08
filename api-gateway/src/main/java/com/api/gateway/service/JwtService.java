@@ -16,7 +16,9 @@ public class JwtService {
     private String secret;
 
     private Key getSignKey() {
+        System.out.println("SECRET: " +secret);
         byte[] keyBytes = Decoders.BASE64.decode(secret);
+
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -37,12 +39,19 @@ public class JwtService {
         return extractClaims(token).get("role", String.class);
     }
 
+    public Long extractUserId(String token) {
+        return extractClaims(token).get("userId", Long.class);
+    }
 
+    public String extractEmail(String token) { return extractClaims(token).get("email", String.class); }
     public boolean validateToken(String token) {
         try {
             extractClaims(token);
             return true;
         } catch (Exception e) {
+            System.out.println("JWT ERROR: " + e.getClass().getSimpleName());
+            System.out.println("JWT MESSAGE: " + e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }

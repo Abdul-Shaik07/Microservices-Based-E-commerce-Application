@@ -1,0 +1,18 @@
+package com.cart.cartservice.event;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@AllArgsConstructor
+@NoArgsConstructor
+@Data
+public class OrderPlacedEvent {
+
+    private Long orderId;
+    private Long userId;
+    private Double totalAmount;
+    private LocalDateTime createdAt;
+}

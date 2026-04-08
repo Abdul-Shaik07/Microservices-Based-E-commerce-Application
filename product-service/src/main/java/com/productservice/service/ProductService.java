@@ -150,11 +150,11 @@ public class ProductService implements IProductService{
     @Override
     @CacheEvict(value = {"products", "deleted-products"}, allEntries = true)
     public String restoreProduct(Long id) {
-        System.out.println("Hello");
+        // System.out.println("Hello ");
         Product idNotFound = productRepository.findById(id).orElseThrow(() -> new ProductIdNotFoundException("Id not found"));
-        System.out.println("Before: " + idNotFound.isDeleted());
+       // System.out.println("Before: " + idNotFound.isDeleted());
         idNotFound.setDeleted(false);
-        System.out.println("After: " + idNotFound.isDeleted());
+       // System.out.println("After: " + idNotFound.isDeleted());
         productRepository.save(idNotFound);
         return "Product Restored with an Id: " +id;
     }

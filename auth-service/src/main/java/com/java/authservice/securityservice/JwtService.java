@@ -1,5 +1,6 @@
 package com.java.authservice.securityservice;
 
+import com.java.authservice.model.UserEntity;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -67,16 +68,19 @@ public class JwtService {
 
 
     private Key getSignKey() {
+        System.out.println("SECRET: " +secret);
         byte[] decode = Decoders.BASE64.decode(secret);
         return Keys.hmacShaKeyFor(decode);
     }
 
-    public String generateToken(String username, String role) {
+    public String generateToken(UserEntity userEntity) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("role", role);
+        claims.put("role", "ROLE_" +userEntity.getRole());
+        claims.put("userId", userEntity.getId());
+        claims.put("email", userEntity.getEmail());
         return Jwts.builder()
                 .setClaims(claims)
-                .setSubject(username)
+                .setSubject(userEntity.getUsername())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60))
                 .signWith(getSignKey(), SignatureAlgorithm.HS256)
@@ -99,6 +103,10 @@ public class JwtService {
         return extractClaims(token).get("role", String.class);
     }
 
+    public String extractEmail(String token) { return extractClaims(token).get("email", String.class); }
+    public Long extractUserId(String token) {
+        return extractClaims(token).get("userId", Long.class);
+    }
     public boolean isTokenExpired(String token) {
         return extractClaims(token).getExpiration().before(new Date());
     }

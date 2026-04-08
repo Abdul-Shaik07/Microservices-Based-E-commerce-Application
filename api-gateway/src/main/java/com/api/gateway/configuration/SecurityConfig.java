@@ -32,11 +32,12 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.PUT, "/products/api/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.DELETE, "/products/api/**").hasRole("ADMIN")
                         .pathMatchers(HttpMethod.GET, "/products/api/**").hasAnyRole("ADMIN", "USER")
-
-                        .pathMatchers(HttpMethod.GET, "/cart/api/**").hasRole("USER")
-                        .pathMatchers("/order/api/**").hasRole("USER")
-                        .anyExchange().authenticated()
-                )
+                        .pathMatchers("/cart/api/**").hasRole("USER")
+                        .pathMatchers(HttpMethod.POST, "/order/api/**").hasRole("USER")
+                        .pathMatchers(HttpMethod.GET, "/order/api/**").hasRole("USER")
+                        .pathMatchers(HttpMethod.PUT, "/order/api/**").hasRole("USER")
+                        .pathMatchers(HttpMethod.DELETE, "/order/api/**").hasRole("USER")
+                        .anyExchange().authenticated())
                 .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .build();
     }

@@ -1,5 +1,14 @@
 server:
   port: 8083
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      productService:
+        failureRateThreshold: 50
+        slidingWindowSize: 5
+        waitDurationInOpenState: 10s
+
 spring:
   application:
     name: cart-service
@@ -12,3 +21,11 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: cart-group
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"

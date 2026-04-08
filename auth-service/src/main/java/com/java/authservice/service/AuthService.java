@@ -50,7 +50,6 @@ public class AuthService implements IAuthService {
     @Override
     public Map<String, String> login(UserRequest userRequest) {
 
-
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken
                 = new UsernamePasswordAuthenticationToken(userRequest.getUsername(), userRequest.getPassword());
         Authentication authentication = authenticationManager.authenticate(usernamePasswordAuthenticationToken);
@@ -62,10 +61,16 @@ public class AuthService implements IAuthService {
         String role = userDetails.getAuthorities()
                 .stream()
                 .findFirst()
-                .get()
+                .orElseThrow(() -> new RuntimeException("Role not found"))
                 .getAuthority();
+
+        UserEntity byUsername = userRepository.findByUsername(userDetails.getUsername())
+                .orElseThrow(()-> new RuntimeException("user not found"));
+
+        String token = jwtService.generateToken(byUsername);
+        System.out.println("TOKEN-AUTH-SERVICE: " +token);
         Map<String, String> response = new HashMap<>();
-        response.put("token", jwtService.generateToken(userRequest.getUsername(), role));
+        response.put("token", token);
         response.put("role", role);
         return response;
     }

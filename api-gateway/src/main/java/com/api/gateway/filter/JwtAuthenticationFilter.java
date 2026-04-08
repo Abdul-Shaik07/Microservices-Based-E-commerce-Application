@@ -3,6 +3,7 @@ package com.api.gateway.filter;
 import com.api.gateway.service.JwtService;
 import com.api.gateway.validator.RouteValidator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JwtAuthenticationFilter implements WebFilter {
 
     private final JwtService jwtService;
@@ -34,35 +36,52 @@ public class JwtAuthenticationFilter implements WebFilter {
         String authHeader = exchange.getRequest()
                 .getHeaders()
                 .getFirst(HttpHeaders.AUTHORIZATION);
-        System.out.println("Authorization Header: " +authHeader);
+        log.info("Authorization Header: {}", authHeader);
+//        System.out.println("Authorization Header: " +authHeader);
 
         if(authHeader == null || !authHeader.startsWith("Bearer ")) {
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-            System.out.println("unauthorized - 1");
+//            System.out.println("unauthorized - 1");
             return exchange.getResponse().setComplete();
         }
 
-        System.out.println("Reached after header validation");
+        log.info("Reached after header validation");
+        // System.out.println("Reached after header validation");
 
         String token = "";
         try {
             token = authHeader.substring(7);
-            System.out.println("Token: " +token);
+            log.info("Gateway Token: {}", token);
+            // System.out.println("Gateway Token: " +token);
         } catch(Exception e) {
-            System.out.println("token error");
+            log.error("Token error: {}", e.getMessage());
+            // System.out.println("token error");
         }
 
         if(!jwtService.validateToken(token)) {
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
-            System.out.println("Invalid token");
+            log.warn("Invalid Token: {}", token);
+            //System.out.println("Invalid token");
             return exchange.getResponse().setComplete();
         }
 
         String username = jwtService.extractUsername(token);
-        System.out.println("Username: " +username);
+        log.info("Username: {}", username);
+        // System.out.println("Username: " +username);
         String role = jwtService.extractRole(token);
-        System.out.println("Role: " +role);
+        log.info("Role: {}", role);
+        // System.out.println("Role: " +role);
+        Long userId = jwtService.extractUserId(token);
+        log.info("User Id: {}", userId);
+//        System.out.println("User Id: " +userId);
+        String email = jwtService.extractEmail(token);
+        log.info("Email: {}", email);
 
+
+        ServerWebExchange exchange1 = exchange.mutate()
+                .request(builder -> builder.header("X-User-Id", String.valueOf(userId))
+                                                    .header("X-User-Email", email))
+                                                    .build();
 
 
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
@@ -70,7 +89,7 @@ public class JwtAuthenticationFilter implements WebFilter {
                         null,
                         List.of(new SimpleGrantedAuthority(role)));
 
-        return chain.filter(exchange)
+        return chain.filter(exchange1)
                 .contextWrite(ReactiveSecurityContextHolder.withAuthentication(usernamePasswordAuthenticationToken));
     }
 }
