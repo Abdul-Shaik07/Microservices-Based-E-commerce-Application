@@ -172,7 +172,7 @@ public class ProductService implements IProductService{
 
     public void publishProductEvent(Product product) {
 
-        ProductEvent productEvent = new ProductEvent(product.getId(), 10L);
+        ProductEvent productEvent = new ProductEvent(product.getId(), product.getStock());
         log.info("Received PRODUCT EVENT: {}", productEvent);
         kafkaTemplate.send("product-topic-v1", productEvent);
         log.info("Product Event SENT for productId:{}", product.getId());
