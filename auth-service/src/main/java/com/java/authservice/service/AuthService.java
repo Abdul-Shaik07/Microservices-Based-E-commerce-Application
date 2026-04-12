@@ -8,6 +8,7 @@ import com.java.authservice.response.UserResponse;
 import com.java.authservice.securityservice.JwtService;
 import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -21,6 +22,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService implements IAuthService {
 
     private final UserRepository userRepository;
@@ -37,12 +39,12 @@ public class AuthService implements IAuthService {
     @Override
     public UserResponse registerUser(UserRequest userRequest) {
 
-        System.out.println("first debug");
+//        System.out.println("first debug");
 
         UserEntity userEntity = modelMapper.map(userRequest, UserEntity.class);
         userEntity.setPassword(bCryptPasswordEncoder.encode(userEntity.getPassword()));
         userEntity.setRole(Role.USER);
-        System.out.println("checking ...");
+//        System.out.println("checking ...");
         userRepository.save(userEntity);
         return mapToResponse(userEntity);
     }
@@ -68,7 +70,8 @@ public class AuthService implements IAuthService {
                 .orElseThrow(()-> new RuntimeException("user not found"));
 
         String token = jwtService.generateToken(byUsername);
-        System.out.println("TOKEN-AUTH-SERVICE: " +token);
+        log.info("Token generated: {}", token);
+//        System.out.println("TOKEN-AUTH-SERVICE: " +token);
         Map<String, String> response = new HashMap<>();
         response.put("token", token);
         response.put("role", role);

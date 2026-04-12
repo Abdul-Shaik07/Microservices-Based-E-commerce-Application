@@ -17,27 +17,28 @@ public class OrderController {
     private final IOrderService iOrderService;
 
     @PostMapping("/placeOrder")
-    public ResponseEntity<OrderResponse> placeOrder(HttpServletRequest httpServletRequest) {
+    public ResponseEntity<String> placeOrder(HttpServletRequest httpServletRequest) {
         Long userId = Long.parseLong(httpServletRequest.getHeader("X-User-Id"));
         String email = httpServletRequest.getHeader("X-User-Email");
-        return ResponseEntity.ok(iOrderService.placeOrder(userId, email));
+        String username = httpServletRequest.getHeader("X-User-Name");
+        return ResponseEntity.status(200).body(iOrderService.placeOrder(userId, email, username));
     }
 
     @PatchMapping("/cancelOrder/{orderId}")
     public ResponseEntity<OrderResponse> cancelOrder(@PathVariable Long orderId, HttpServletRequest httpServletRequest) {
         Long userId = Long.parseLong(httpServletRequest.getHeader("X-User-Id"));
-        return ResponseEntity.ok(iOrderService.cancelOrder(orderId, userId));
+        return ResponseEntity.status(200).body(iOrderService.cancelOrder(orderId, userId));
     }
 
     @GetMapping("/getOrdersByUserId")
     public ResponseEntity<List<OrderResponse>> getOrdersByUserId(HttpServletRequest httpServletRequest) {
         Long userId = Long.parseLong(httpServletRequest.getHeader("X-User-Id"));
-        return ResponseEntity.ok(iOrderService.getOrdersByUserId(userId));
+        return ResponseEntity.status(200).body(iOrderService.getOrdersByUserId(userId));
     }
 
     @GetMapping("/getOrderDetailsByOrderId/{orderId}")
     public ResponseEntity<OrderResponse> getOrderDetailsByOrderId(@PathVariable Long orderId) {
-        return ResponseEntity.ok(iOrderService.getOrderDetailsByOrderId(orderId));
+        return ResponseEntity.status(200).body(iOrderService.getOrderDetailsByOrderId(orderId));
     }
 
 

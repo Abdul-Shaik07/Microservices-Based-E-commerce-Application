@@ -19,13 +19,13 @@ public class UserController {
 
     @PostMapping("/registerUser")
     public ResponseEntity<UserResponse> registerUser(@RequestBody UserRequest userRequest) {
-        System.out.println("controller check");
+//        System.out.println("controller check");
         return ResponseEntity.ok(iAuthService.registerUser(userRequest));
     }
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody UserRequest userRequest) {
-        System.out.println("Login ----");
+//        System.out.println("Login ----");
         return ResponseEntity.ok(iAuthService.login(userRequest));
     }
 }

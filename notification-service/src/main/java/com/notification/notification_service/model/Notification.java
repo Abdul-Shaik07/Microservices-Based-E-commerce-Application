@@ -22,5 +22,7 @@ public class Notification {
     @CreatedDate
     private LocalDateTime createdAt;
     @Enumerated(EnumType.STRING)
+    @Column(length = 20)
     private MessageStatus status;
 }
+

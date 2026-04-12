@@ -12,4 +12,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(404).body(new ErrorResponseMessage(cartFallBackException.getMessage(), "NOT_FOUND"));
     }
 
+    @ExceptionHandler(ProductOutOfStockException.class)
+    public ResponseEntity<ErrorResponseMessage> productOutOfStockException(ProductOutOfStockException productOutOfStockException) {
+        return ResponseEntity.status(404).body(new ErrorResponseMessage(productOutOfStockException.getMessage(), "NOT_FOUND"));
+    }
+
 }

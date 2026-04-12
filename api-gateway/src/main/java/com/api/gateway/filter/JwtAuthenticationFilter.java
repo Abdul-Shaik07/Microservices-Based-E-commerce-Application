@@ -80,8 +80,9 @@ public class JwtAuthenticationFilter implements WebFilter {
 
         ServerWebExchange exchange1 = exchange.mutate()
                 .request(builder -> builder.header("X-User-Id", String.valueOf(userId))
-                                                    .header("X-User-Email", email))
-                                                    .build();
+                        .header("X-User-Email", email)
+                        .header("X-User-Name", username)).build();
+
 
 
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =

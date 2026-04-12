@@ -14,8 +14,9 @@ public class NotificationConsumer {
 
     private final INotificationService iNotificationService;
 
-    @KafkaListener(topics = "order-topic-v2", groupId = "notification-group")
+    @KafkaListener(topics = "order-success-v1", groupId = "notification-group")
     public void consume(OrderPlacedEvent orderPlacedEvent) {
+        log.info("Order Data: {}", orderPlacedEvent);
         iNotificationService.sendNotification(orderPlacedEvent);
     }
 }

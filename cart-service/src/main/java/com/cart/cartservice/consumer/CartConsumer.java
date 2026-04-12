@@ -11,12 +11,12 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class OrderEventConsumer {
+public class CartConsumer {
 
     private final ICartService iCartService;
-    private final static Logger log = LoggerFactory.getLogger(OrderEventConsumer.class);
+    private final static Logger log = LoggerFactory.getLogger(CartConsumer.class);
 
-    @KafkaListener(topics = "order-topic-v2", groupId = "cart-group-v2")
+    @KafkaListener(topics = "order-success-v1", groupId = "cart-group-v2")
     public void consume(OrderPlacedEvent orderPlacedEvent) {
         Long userId = orderPlacedEvent.getUserId();
         try {

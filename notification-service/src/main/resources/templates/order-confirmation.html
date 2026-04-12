@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="eng">
+<head>
+    <meta charset="UTF-8">
+    <title>Order Confirmation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f3f3f3;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .order-confirmation {
+            max-width: 650px;
+            margin: auto;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        h2 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+
+        p {
+            font-size: 14px;
+            color: #333;
+            margin: 5px 0;
+        }
+
+        .order-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        .order-table-header {
+            background-color: #f7f7f7;
+        }
+
+        .order-table th {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 2px solid #ddd;
+            color: #555;
+        }
+
+        .order-table-row td {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+
+        .order-table-row:hover {
+            background-color: #fafafa;
+        }
+
+        .order-total {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #eee;
+        }
+
+        .order-total p {
+            margin: 4px 0;
+            font-size: 14px;
+        }
+
+        .thankyou-response {
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .order-actions {
+            margin-top: 20px;
+        }
+
+        .order-actions a {
+            background-color: #2874f0;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            display: inline-block;
+        }
+
+        .order-actions a:hover {
+            background-color: #0f5bd3;
+        }
+
+        .question {
+            font-size: 12px;
+            color: #777;
+        }
+    </style>
+    </head>
+<body>
+
+    <div class="order-confirmation">
+        <!-- Header -->
+        <h2>✅ Order Confirmed</h2>
+        <p>Hello <b th:text="${username}"></b>,</p>
+        <p>Your order has been placed successfully 🎉</p>
+        <p>Here is the below of your product details</p>
+        <table class="order-table">
+            <tr class="order-table-header">
+                <th>Image</th>
+                <th>Product Name</th>
+                <th>description</th>
+                <th>Quantity</th>
+                <th>Price</th>
+            </tr>
+
+            <tr th:each="item : ${items}" class="order-table-row">
+                <td><div></div></td>
+                <td th:text="${item.productName}"></td>
+                <td th:text="${item.description}"></td>
+                <td th:text="${item.quantity}"></td>
+                <td th:text="'₹' + ${item.price * item.quantity}"></td>
+            </tr>
+        </table>
+        <!-- Order Details -->
+        <div class="order-total">
+            <p><b>Order ID:</b> <span th:text="${orderId}"></span></p>
+            <p><b>Total Amount:</b> ₹<span th:text="${amount}" style="color:#2e7d32; font-size:16px; font-weight:bold;"></span></p>
+            <p><b>Order Date:</b> <span th:text="${date}"></span></p>
+        </div>
+        <!-- Message -->
+        <p class="thankyou-response">
+            Thank you for shopping with us. Your order will be processed shortly.
+        </p>
+        <!-- Button -->
+        <div class="order-actions">
+            <a href="#">View Order</a>
+        </div>
+        <!-- Footer -->
+        <hr style="margin: 20px 0;">
+        <p class="question">
+            If you have any questions, contact our support team.
+        </p>
+    </div>
+</body>
+
+</html>

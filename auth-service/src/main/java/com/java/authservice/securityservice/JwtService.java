@@ -78,6 +78,7 @@ public class JwtService {
         claims.put("role", "ROLE_" +userEntity.getRole());
         claims.put("userId", userEntity.getId());
         claims.put("email", userEntity.getEmail());
+        claims.put("username", userEntity.getUsername());
         return Jwts.builder()
                 .setClaims(claims)
                 .setSubject(userEntity.getUsername())

@@ -1,11 +1,13 @@
 package com.productservice.service;
 import com.productservice.dto.ProductDto;
+import com.productservice.event.ProductEvent;
 import com.productservice.exception.*;
 import com.productservice.model.Product;
 import com.productservice.repository.ProductRepository;
 import com.productservice.response.PageResponse;
 import com.productservice.response.ProductResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -13,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,9 +25,11 @@ import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProductService implements IProductService{
     private final ProductRepository productRepository;
     private final ModelMapper modelMapper;
+    private final KafkaTemplate<String, ProductEvent> kafkaTemplate;
 
 
     @Override
@@ -41,6 +46,7 @@ public class ProductService implements IProductService{
 
 
         Product savedProduct = productRepository.save(product);
+        publishProductEvent(savedProduct);
         return mapToResponse(savedProduct);
     }
 
@@ -62,6 +68,7 @@ public class ProductService implements IProductService{
 
         modelMapper.map(productDto, product);
         Product savedProduct = productRepository.save(product);
+        publishProductEvent(savedProduct);
         return mapToResponse(savedProduct);
     }
 
@@ -161,5 +168,13 @@ public class ProductService implements IProductService{
 
     private ProductResponse mapToResponse(Product product) {
         return modelMapper.map(product, ProductResponse.class);
+    }
+
+    public void publishProductEvent(Product product) {
+
+        ProductEvent productEvent = new ProductEvent(product.getId(), 10L);
+        log.info("Received PRODUCT EVENT: {}", productEvent);
+        kafkaTemplate.send("product-topic-v1", productEvent);
+        log.info("Product Event SENT for productId:{}", product.getId());
     }
 }

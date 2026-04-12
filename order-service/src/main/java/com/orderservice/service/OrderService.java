@@ -1,20 +1,21 @@
 package com.orderservice.service;
 
 import com.orderservice.client.CartClient;
+import com.orderservice.client.InventoryClient;
 import com.orderservice.dto.OrderStatusRequest;
+import com.orderservice.event.OrderItemEvent;
 import com.orderservice.event.OrderPlacedEvent;
 import com.orderservice.exception.CartFallBackException;
+import com.orderservice.exception.ProductOutOfStockException;
 import com.orderservice.model.Order;
 import com.orderservice.model.OrderItem;
 import com.orderservice.model.OrderStatus;
 import com.orderservice.repository.OrderRepository;
-import com.orderservice.response.CartItemResponse;
-import com.orderservice.response.CartResponse;
-import com.orderservice.response.OrderItemResponse;
-import com.orderservice.response.OrderResponse;
+import com.orderservice.response.*;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,20 +30,33 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrderService implements IOrderService {
     private final OrderRepository orderRepository;
     private final CartClient cartClient;
     private final ModelMapper modelMapper;
     private final KafkaTemplate<String, OrderPlacedEvent> kafkaTemplate;
+    private final InventoryClient inventoryClient;
 
     @Override
     @CircuitBreaker(name = "cartService", fallbackMethod = "cartFallBack")
-    public OrderResponse placeOrder(Long userId, String email) {
+    public String placeOrder(Long userId, String email, String username) {
 
         CartResponse cart = cartClient.getCart(userId);
         if(cart.getCartItemResponse() == null || cart.getCartItemResponse().isEmpty()) {
             throw new RuntimeException("item doesn't present");
         }
+
+        // VALIDATE STOCK
+        for(CartItemResponse cartItemResponse : cart.getCartItemResponse()) {
+            InventoryResponse inventoryResponse = inventoryClient
+                    .checkStock(cartItemResponse.getProductId(), cartItemResponse.getQuantity());
+            if(!inventoryResponse.isInStock()) {
+                throw new ProductOutOfStockException("Product out of stock: " +cartItemResponse.getProductName());
+            }
+        }
+
+        // CREATE ORDER IF VALIDATION PASSES
         Order order = new Order();
         order.setUserId(userId);
         order.setTotalPrice(cart.getTotalPrice());
@@ -63,9 +77,10 @@ public class OrderService implements IOrderService {
         }
         order.setOrderItems(orderItem);
         Order saveOrder = orderRepository.save(order);
+
 //        cartClient.clearCart(userId);
-        publishOrderEvent(saveOrder, email);
-        return mapToResponse(saveOrder);
+        publishOrderEvent(saveOrder, email, username);
+        return "Order Placed Successfully";
     }
 
     @Override
@@ -146,11 +161,14 @@ public class OrderService implements IOrderService {
         throw new CartFallBackException("Cart service unavailable. Try again later.");
     }
 
-    public void publishOrderEvent(Order order, String email) {
+    public void publishOrderEvent(Order order, String email, String username) {
+
+        List<OrderItemEvent> orderItemEvents = order.getOrderItems().stream()
+                .map(item -> new OrderItemEvent(item.getProductId(), item.getProductName(), item.getDescription(), item.getPrice(), item.getQuantity())).toList();
 
         OrderPlacedEvent orderPlacedEvent = new OrderPlacedEvent(order.getOrderId(),
-                order.getUserId(), order.getTotalPrice(), order.getCreatedAt(), email);
-
-        kafkaTemplate.send("order-topic-v2", orderPlacedEvent);
+                order.getUserId(), order.getTotalPrice(), order.getCreatedAt(), email, username, orderItemEvents);
+        log.info("Publishing order event: {}", orderPlacedEvent);
+        kafkaTemplate.send("order-success-v1", orderPlacedEvent);
     }
 }
