@@ -6,6 +6,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 @Service
+@Slf4j
 public class JwtService {
     @Value("${jwt.secret}")
     private String secret;
@@ -69,6 +71,7 @@ public class JwtService {
 
     private Key getSignKey() {
         System.out.println("SECRET: " +secret);
+        log.info("SECRET-KEY: {}", secret);
         byte[] decode = Decoders.BASE64.decode(secret);
         return Keys.hmacShaKeyFor(decode);
     }
@@ -87,6 +90,7 @@ public class JwtService {
                 .signWith(getSignKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
+
 
     public Claims extractClaims(String token) {
         return Jwts.parserBuilder()
