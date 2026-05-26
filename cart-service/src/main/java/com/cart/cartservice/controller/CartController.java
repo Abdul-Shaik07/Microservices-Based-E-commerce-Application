@@ -23,14 +23,17 @@ public class CartController {
         return ResponseEntity.ok(iCartService.addToCart(addToCartRequest, userId));
     }
     @PutMapping("/updateQuantity")
-    public ResponseEntity<CartResponse> updateQuantity(@RequestBody UpdateQuantityRequest updateQuantityRequest, HttpServletRequest httpServletRequest) {
+    public ResponseEntity<CartResponse> updateQuantity(@RequestBody UpdateQuantityRequest updateQuantityRequest,
+                                                       HttpServletRequest httpServletRequest) {
         long userId = Long.parseLong(httpServletRequest.getHeader("X-User-Id"));
         return ResponseEntity.ok(iCartService.updateQuantity(updateQuantityRequest, userId));
     }
-    @DeleteMapping("/removeItem/{productId}")
-    public ResponseEntity<CartResponse> removeItem(HttpServletRequest httpServletRequest, @PathVariable Long productId) {
+    @DeleteMapping("/removeItem/{productId}/{size}")
+    public ResponseEntity<CartResponse> removeItem(HttpServletRequest httpServletRequest,
+                                                   @PathVariable Long productId,
+                                                   @PathVariable String size) {
         Long userId = Long.parseLong(httpServletRequest.getHeader("X-User-Id"));
-        return ResponseEntity.ok(iCartService.removeItem(userId, productId));
+        return ResponseEntity.ok(iCartService.removeItem(userId, productId, size));
     }
     @GetMapping("/getCart")
     public ResponseEntity<CartResponse> getCart(HttpServletRequest httpServletRequest) {

@@ -1,5 +1,6 @@
 package com.cart.cartservice.service;
 
+import com.cart.cartservice.client.InventoryClient;
 import com.cart.cartservice.client.ProductClient;
 import com.cart.cartservice.dto.AddToCartRequest;
 import com.cart.cartservice.dto.UpdateQuantityRequest;
@@ -12,6 +13,7 @@ import com.cart.cartservice.repository.CartItemRepository;
 import com.cart.cartservice.repository.CartRepository;
 import com.cart.cartservice.response.CartItemResponse;
 import com.cart.cartservice.response.CartResponse;
+import com.cart.cartservice.response.InventoryResponse;
 import com.cart.cartservice.response.ProductResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class CartService implements ICartService {
     private final CartRepository cartRepository;
     private final CartItemRepository cartItemRepository;
     private final ProductClient productClient;
+    private final InventoryClient inventoryClient;
     private final ModelMapper modelMapper;
     private static final Logger log = LoggerFactory.getLogger(CartService.class);
 
@@ -42,36 +45,68 @@ public class CartService implements ICartService {
     @CircuitBreaker(name = "productService", fallbackMethod = "productFallBack")
     public CartResponse addToCart(AddToCartRequest addToCartRequest, Long userId) {
 
+
         log.info("Finding product id from product-service");
 
         // fetch the product id from product-service using feign client.
         ProductResponse productById = productClient.findProductById(addToCartRequest.getProductId());
-        if(productById != null) {
-            log.info("Found");
-        } else {
-            log.error("Not found");
+
+        if (productById == null) {
+            throw new RuntimeException("Product not found");
+        }
+
+        log.info("Product Response: {}", productById);
+
+        // ✅ Step 2: Fetch inventory
+        List<InventoryResponse> stocks =
+                inventoryClient.getStockByProduct(addToCartRequest.getProductId());
+
+        log.info("Requested size: {}", addToCartRequest.getSize());
+        log.info("Available inventory: {}", stocks);
+
+
+        // ✅ Step 3: Find matching size safely
+        InventoryResponse inventoryResponse = stocks.stream()
+                .filter(s -> s.getSize() != null &&
+                        s.getSize().trim().equalsIgnoreCase(addToCartRequest.getSize().trim()))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException(
+                        "Size '" + addToCartRequest.getSize() + "' not available. Available: " + stocks
+                ));
+
+        log.info("Matched inventory size: {}", inventoryResponse.getSize());
+
+
+        if (inventoryResponse.getStock() < addToCartRequest.getQuantity()) {
+            throw new RuntimeException("Not enough stock");
         }
 
         // find the cart, it is available or not, if not it's create a new cart with particular user.
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseGet(() -> {
-                    Cart cart1 = new Cart();
-                    cart1.setUserId(userId);
-                    cart1.setTotalPrice(0.0);
-                    cart1.setCartItems(new ArrayList<>());
-                    return cart1;
+                    Cart newCart = new Cart();
+                    newCart.setUserId(userId);
+                    newCart.setTotalPrice(0.0);
+                    newCart.setCartItems(new ArrayList<>());
+                    return cartRepository.save(newCart);
                 });
 
         // checking the product will be in the cart or not.
         Optional<CartItem> existingProduct = cart.getCartItems()
                 .stream()
-                .filter(item -> item.getProductId().equals(addToCartRequest.getProductId()))
+                .filter(item -> item.getProductId().equals(addToCartRequest.getProductId()) &&
+                        item.getSize().equals(addToCartRequest.getSize()))
                 .findFirst();
 
         // if the same product is available in the cart, it will increase the quantity and if not it creates a new product in the cart.
         if(existingProduct.isPresent()) {
             CartItem cartItem = existingProduct.get();
-            cartItem.setQuantity(cartItem.getQuantity() + addToCartRequest.getQuantity());
+            int newQuantity = cartItem.getQuantity() + addToCartRequest.getQuantity();
+            if(newQuantity > inventoryResponse.getStock()) {
+                log.error("Quantity exceeds more than stock");
+                throw new RuntimeException("Exceeds available stock");
+            }
+            cartItem.setQuantity(newQuantity);
         } else {
             CartItem newCartItem = new CartItem();
             newCartItem.setProductId(productById.getId());
@@ -79,6 +114,7 @@ public class CartService implements ICartService {
             newCartItem.setPrice(productById.getPrice());
             newCartItem.setQuantity(addToCartRequest.getQuantity());
             newCartItem.setDescription(productById.getDescription());
+            newCartItem.setSize(addToCartRequest.getSize());
             newCartItem.setCart(cart);
             cart.getCartItems().add(newCartItem);
         }
@@ -89,15 +125,30 @@ public class CartService implements ICartService {
 
     @Override
     public CartResponse updateQuantity(UpdateQuantityRequest updateQuantityRequest, Long userId) {
+        log.info("USER-ID: {}", userId);
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new UserIdNotFoundException("User id is not found to update"));
+
+        log.info("CART-DETAILS: {}", cart);
         CartItem cartItems = cart.getCartItems().stream()
-                .filter(item -> item.getProductId().equals(updateQuantityRequest.getProductId()))
+                .filter(item -> item.getProductId().equals(updateQuantityRequest.getProductId()) &&
+                        item.getSize().equals(updateQuantityRequest.getSize()))
                 .findFirst()
                 .orElseThrow(() -> new ProductItemsNotFoundException("Product items not found"));
         if(updateQuantityRequest.getQuantity() <= 0) {
             cart.getCartItems().remove(cartItems);
         } else {
+            // 🔥 Validate stock
+            InventoryResponse inventoryResponse = inventoryClient
+                    .getStockByProduct(updateQuantityRequest.getProductId())
+                    .stream()
+                    .filter(s -> s.getSize().equals(updateQuantityRequest.getSize()))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Size not available"));
+
+            if (updateQuantityRequest.getQuantity() > inventoryResponse.getStock()) {
+                throw new RuntimeException("Quantity Exceeds more than stock");
+            }
             cartItems.setQuantity(updateQuantityRequest.getQuantity());
         }
 
@@ -107,11 +158,12 @@ public class CartService implements ICartService {
     }
 
     @Override
-    public CartResponse removeItem(Long userId, Long productId) {
+    public CartResponse removeItem(Long userId, Long productId, String size) {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new UserIdNotFoundException("User id is not found to remove"));
+
         CartItem cartItems = cart.getCartItems().stream()
-                .filter(item -> item.getProductId().equals(productId))
+                .filter(item -> item.getProductId().equals(productId) && item.getSize().equals(size))
                 .findFirst()
                 .orElseThrow(() -> new ProductItemsNotFoundException("productId not found to delete"));
         cart.getCartItems().remove(cartItems);
@@ -150,15 +202,31 @@ public class CartService implements ICartService {
     }
 
     public CartResponse mapToResponse(Cart cart) {
-        CartResponse cartResponse = modelMapper.map(cart, CartResponse.class);
-        List<CartItemResponse> cartItemResponse = cart.getCartItems().stream()
-                .map(item -> modelMapper.map(item, CartItemResponse.class))
-                .toList();
-        cartResponse.setCartItemResponse(cartItemResponse);
+//        CartResponse cartResponse = modelMapper.map(cart, CartResponse.class);
+//        List<CartItemResponse> cartItemResponse = cart.getCartItems().stream()
+//                .map(item -> modelMapper.map(item, CartItemResponse.class))
+//                .toList();
+        CartResponse cartResponse = new CartResponse();
+        cartResponse.setId(cart.getId());
+        cartResponse.setUserId(cart.getUserId());
+        cartResponse.setTotalPrice(cart.getTotalPrice());
+        List<CartItemResponse> items = cart.getCartItems().stream()
+                .map(item -> {
+                    CartItemResponse cartItemResponse = new CartItemResponse();
+                    cartItemResponse.setProductId(item.getProductId());
+                    cartItemResponse.setProductName(item.getProductName());
+                    cartItemResponse.setDescription(item.getDescription());
+                    cartItemResponse.setPrice(item.getPrice());
+                    cartItemResponse.setQuantity(item.getQuantity());
+                    cartItemResponse.setSize(item.getSize());
+                    return cartItemResponse;
+                }).toList();
+        cartResponse.setCartItemResponse(items);
         return cartResponse;
     }
 
     public CartResponse productFallBack(AddToCartRequest addToCartRequest, Long userId, Exception exception) {
-        throw new ProductFallBackException(" <--- Product Service is unavailable, Please try again. --->");
+        log.error("🔥 Actual error in addToCart(): ", exception);
+        throw new ProductFallBackException("Cart operation failed: " + exception.getMessage());
     }
 }

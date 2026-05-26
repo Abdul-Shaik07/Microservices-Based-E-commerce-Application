@@ -246,6 +246,27 @@ services:
     restart: always
     command: ["sh", "-c", "sleep 90 && java -jar app.jar"]
 
+  # ADDRESS-SERVICE
+  address-service:
+    build: ./AddressService
+    ports:
+      - "8087:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_CONFIG_IMPORT=optional:configserver:http://config-server:8888
+      - JAVA_OPTS=-Xms128m -Xmx256m
+    networks:
+      - micro-net
+    restart: always
+    command: ["sh", "-c", "sleep 90 && java -jar app.jar"]
+
   # API-GATEWAY
   api-gateway:
     build: ./api-gateway

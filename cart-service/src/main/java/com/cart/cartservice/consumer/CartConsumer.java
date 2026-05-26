@@ -11,7 +11,8 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class CartConsumer {
+public class
+CartConsumer {
 
     private final ICartService iCartService;
     private final static Logger log = LoggerFactory.getLogger(CartConsumer.class);
@@ -24,11 +25,6 @@ public class CartConsumer {
             log.info("Cart cleared via Kafka for user: {}", userId);
         } catch (Exception e) {
             log.error("❌ Error clearing cart for user {}", userId, e);
-
         }
-
-
-
-
     }
 }

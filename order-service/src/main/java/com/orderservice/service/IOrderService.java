@@ -12,5 +12,5 @@ public interface IOrderService {
     List<OrderResponse> getOrdersByUserId(Long userId);
     OrderResponse getOrderDetailsByOrderId(Long orderId);
     OrderResponse cancelOrder(Long orderId, Long userId);
-//    Page<OrderResponse> getOrdersByPaginationWithUserId(Long userId, int page, int size);
+    Page<OrderResponse> getOrdersByPaginationWithUserId(Long userId, int page, int size);
 }

@@ -1,8 +1,9 @@
 package com.orderservice.service;
 
+import com.orderservice.client.AddressClient;
 import com.orderservice.client.CartClient;
 import com.orderservice.client.InventoryClient;
-import com.orderservice.dto.OrderStatusRequest;
+import com.orderservice.event.DeliveryAddressEvent;
 import com.orderservice.event.OrderItemEvent;
 import com.orderservice.event.OrderPlacedEvent;
 import com.orderservice.exception.CartFallBackException;
@@ -13,7 +14,6 @@ import com.orderservice.model.OrderStatus;
 import com.orderservice.repository.OrderRepository;
 import com.orderservice.response.*;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -37,10 +37,13 @@ public class OrderService implements IOrderService {
     private final ModelMapper modelMapper;
     private final KafkaTemplate<String, OrderPlacedEvent> kafkaTemplate;
     private final InventoryClient inventoryClient;
+    private final AddressClient addressClient;
 
     @Override
     @CircuitBreaker(name = "cartService", fallbackMethod = "cartFallBack")
     public String placeOrder(Long userId, String email, String username) {
+
+        AddressResponse defaultAddress = addressClient.getDefaultAddress(userId);
 
         CartResponse cart = cartClient.getCart(userId);
         if(cart.getCartItemResponse() == null || cart.getCartItemResponse().isEmpty()) {
@@ -49,10 +52,14 @@ public class OrderService implements IOrderService {
 
         // VALIDATE STOCK
         for(CartItemResponse cartItemResponse : cart.getCartItemResponse()) {
-            InventoryResponse inventoryResponse = inventoryClient
-                    .checkStock(cartItemResponse.getProductId(), cartItemResponse.getQuantity());
-            if(!inventoryResponse.isInStock()) {
-                throw new ProductOutOfStockException("Product out of stock: " +cartItemResponse.getProductName());
+            InventoryResponse inventoryResponse = inventoryClient.getStockByProduct(cartItemResponse.getProductId()).stream()
+                    .filter(response -> response.getSize().equals(cartItemResponse.getSize()))
+                    .findFirst()
+                    .orElseThrow(() -> new RuntimeException("Size not available"));
+            if (cartItemResponse.getQuantity() > inventoryResponse.getStock()) {
+                throw new ProductOutOfStockException(
+                        "Out of stock: " + cartItemResponse.getProductName() + " size: " + cartItemResponse.getSize()
+                );
             }
         }
 
@@ -63,7 +70,18 @@ public class OrderService implements IOrderService {
         order.setStatus(OrderStatus.ORDERED);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
-
+        order.setFullName(defaultAddress.getFullName());
+        order.setEmail(defaultAddress.getEmail());
+        order.setMobileNumber(defaultAddress.getMobileNumber());
+        order.setDoorNumber(defaultAddress.getDoorNumber());
+        order.setStreet(defaultAddress.getStreet());
+        order.setLandmark(defaultAddress.getLandmark());
+        order.setCity(defaultAddress.getCity());
+        order.setState(defaultAddress.getState());
+        order.setCountry(defaultAddress.getCountry());
+        order.setPincode(defaultAddress.getPincode());
+        order.setDefault(defaultAddress.isDefault());
+        order.setType(defaultAddress.getType());
         List<OrderItem> orderItem = new ArrayList<>();
         for(CartItemResponse cartItemResponse : cart.getCartItemResponse()) {
             OrderItem orderItem1 = new OrderItem();
@@ -72,20 +90,21 @@ public class OrderService implements IOrderService {
             orderItem1.setDescription(cartItemResponse.getDescription());
             orderItem1.setPrice(cartItemResponse.getPrice());
             orderItem1.setQuantity(cartItemResponse.getQuantity());
+            orderItem1.setSize(cartItemResponse.getSize());
             orderItem1.setOrder(order);
             orderItem.add(orderItem1);
         }
         order.setOrderItems(orderItem);
         Order saveOrder = orderRepository.save(order);
 
-//        cartClient.clearCart(userId);
+//      cartClient.clearCart(userId);
         publishOrderEvent(saveOrder, email, username);
         return "Order Placed Successfully";
     }
 
     @Override
     public List<OrderResponse> getOrdersByUserId(Long userId) {
-        Optional<Order> byUserId = orderRepository.findByUserId(userId);
+        List<Order> byUserId = orderRepository.findByUserId(userId);
 
         if(byUserId.isEmpty()) {
             throw new RuntimeException("products doesn't found on the user " + userId);
@@ -117,20 +136,34 @@ public class OrderService implements IOrderService {
         return mapToResponse(savedOrder);
     }
 
-//    @Ovecrride
-//    public Page<OrderResponse> getOrdersByPaginationWithUserId(Long userId, int page, int size) {
-//        PageRequest pageRequest = PageRequest.of(page, size);
-//        Page<Order> ordersByPaginationWithUserId = orderRepository.findByUserId(userId, pageRequest);
-//        return ordersByPaginationWithUserId.map(this::mapToResponse);
-//    }
+    @Override
+    public Page<OrderResponse> getOrdersByPaginationWithUserId(Long userId, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
+        Page<Order> ordersByPaginationWithUserId = orderRepository.findByUserId(userId, pageRequest);
+        return ordersByPaginationWithUserId.map(this::mapToResponse);
+    }
 
     private OrderResponse mapToResponse(Order order) {
 
         OrderResponse orderResponse = modelMapper.map(order, OrderResponse.class);
         orderResponse.setOrderId(order.getOrderId());
+//        orderResponse.setFullName(order.getFullName());
+//        orderResponse.setDoorNumber(order.getDoorNumber());
+//        orderResponse.setLandmark(order.getLandmark());
+//        orderResponse.setCity(order.getCity());
+//        orderResponse.setState(order.getState());
+//        orderResponse.setCountry(order.getCountry());
+//        orderResponse.setPincode(order.getPincode());
+//        orderResponse.setMobileNumber(order.getMobileNumber());
+//        orderResponse.setEmail(order.getEmail());
         List<OrderItemResponse> orderItemsResponseList = order.getOrderItems().stream()
-                .map(item -> modelMapper.map(item, OrderItemResponse.class))
-                .toList();
+                .map(item -> {
+                    OrderItemResponse orderItemResponse = modelMapper.map(item, OrderItemResponse.class);
+                    orderItemResponse.setSize(item.getSize());
+                    return orderItemResponse;
+                }).toList();
+        orderResponse.setOrderItemResponse(orderItemsResponseList);
+        return orderResponse;
 
 //        OrderResponse orderResponse = new OrderResponse();
 //        orderResponse.setUserId(order.getUserId());
@@ -138,6 +171,8 @@ public class OrderService implements IOrderService {
 //        orderResponse.setOrderStatus(order.getStatus());
 //        orderResponse.setCreatedAt(order.getCreatedAt());
 //        orderResponse.setUpdatedAt(order.getUpdatedAt());
+//
+//        List<OrderItemResponse> orderItemResponse = orderResponse.getOrderItemResponse();
 //
 //
 //
@@ -148,12 +183,13 @@ public class OrderService implements IOrderService {
 //            orderItemResponse.setProductName(orderItem.getProductName());
 //            orderItemResponse.setDescription(orderItem.getDescription());
 //            orderItemResponse.setPrice(orderItem.getPrice());
+//            orderItemResponse.setSize(orderItem.getSize());
 //            orderItemResponse.setQuantity(orderItem.getQuantity());
 //            orderItemsResponseList.add(orderItemResponse);
 //        }
-
-        orderResponse.setOrderItemResponse(orderItemsResponseList);
-        return orderResponse;
+//
+//        orderResponse.setOrderItemResponse(orderItemsResponseList);
+//        return orderResponse;
     }
 
     public OrderResponse cartFallBack(Long userId, Exception exception) {
@@ -163,11 +199,36 @@ public class OrderService implements IOrderService {
 
     public void publishOrderEvent(Order order, String email, String username) {
 
-        List<OrderItemEvent> orderItemEvents = order.getOrderItems().stream()
-                .map(item -> new OrderItemEvent(item.getProductId(), item.getProductName(), item.getDescription(), item.getPrice(), item.getQuantity())).toList();
+        List<OrderItemEvent> orderItemEvents =
+                order.getOrderItems().stream()
+                .map(item -> new OrderItemEvent(item.getProductId(),
+                                                        item.getProductName(),
+                                                        item.getDescription(),
+                                                        item.getPrice(),
+                                                        item.getQuantity(),
+                                                        item.getSize()))
+                                                        .toList();
 
-        OrderPlacedEvent orderPlacedEvent = new OrderPlacedEvent(order.getOrderId(),
-                order.getUserId(), order.getTotalPrice(), order.getCreatedAt(), email, username, orderItemEvents);
+        DeliveryAddressEvent deliveryAddressEvent =
+                new DeliveryAddressEvent(order.getFullName(),
+                                        order.getMobileNumber(),
+                                        order.getDoorNumber(),
+                                        order.getLandmark(),
+                                        order.getStreet(),
+                                        order.getCity(),
+                                        order.getState(),
+                                        order.getCountry(),
+                                        order.getPincode());
+
+        OrderPlacedEvent orderPlacedEvent =
+                new OrderPlacedEvent(order.getOrderId(),
+                                    order.getUserId(),
+                                    order.getTotalPrice(),
+                                    order.getCreatedAt(),
+                                    email,
+                                    username,
+                                    orderItemEvents,
+                                    deliveryAddressEvent);
         log.info("Publishing order event: {}", orderPlacedEvent);
         kafkaTemplate.send("order-success-v1", orderPlacedEvent);
     }

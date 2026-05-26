@@ -1,13 +1,10 @@
 package com.productservice.dto;
-
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-
-import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @AllArgsConstructor
@@ -26,9 +23,9 @@ public class ProductDto {
     @DecimalMin(value = "0.0", inclusive = false, message = "Price must be greater than 0")
     @Digits(integer = 10, fraction = 2, message = "Price format is invalid")
     private Double price;
-    @NotNull(message = "stock is required")
-    @Min(5)
-    @Max(100)
-    private Long stock;
+    @NotEmpty(message = "Sizes list cannot be empty")
+    private List<com.productservice.enums.Size> sizes;
+    @NotEmpty(message = "stock list cannot be empty")
+    private List<@Valid SizeStockRequest> stock;
 
 }

@@ -15,7 +15,7 @@ public interface IProductService {
 
     ProductResponse registerProduct(ProductDto productDto);
     ProductResponse updateProduct(ProductDto productDto, Long id);
-    // List<ProductResponse> findAllProducts();
+//     List<ProductResponse> findAllProducts();
     void deleteProductById(Long id);
     ProductResponse findProductById(Long id);
     List<ProductResponse> findProductByName(String productName);
@@ -23,4 +23,5 @@ public interface IProductService {
     PageResponse<ProductResponse> findAllProductsByPagination(int page, int size, String sortBy);
     PageResponse<ProductResponse> deletedProducts(int page, int size, String sortBy);
     String restoreProduct(Long id);
+    PageResponse<ProductResponse> findAllProductsWithStock(int page, int size, String sortBy);
 }

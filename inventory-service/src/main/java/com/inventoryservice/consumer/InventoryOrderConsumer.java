@@ -22,7 +22,8 @@ public class InventoryOrderConsumer {
         try {
             inventoryService.reduceStock(orderPlacedEvent);
         } catch (Exception e) {
-            log.error("Stock update failed: {}", e.getMessage());
+            log.error("Stock update failed event: {}", orderPlacedEvent, e);
+            throw e;
         }
 
     }

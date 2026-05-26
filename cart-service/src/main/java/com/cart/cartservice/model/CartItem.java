@@ -18,6 +18,7 @@ public class CartItem {
     private String description;
     private Double price;
     private Integer quantity;
+    private String size;
     @ManyToOne
     @JoinColumn(name = "cart_id")
     private Cart cart;

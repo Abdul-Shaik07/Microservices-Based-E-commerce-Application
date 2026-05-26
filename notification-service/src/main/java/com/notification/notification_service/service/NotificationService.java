@@ -41,6 +41,7 @@ public class NotificationService implements INotificationService {
         notification.setMessage(message);
         notification.setCreatedAt(orderPlacedEvent.getCreatedAt());
         notification.setStatus(MessageStatus.PENDING);
+
         try {
             notificationRepository.save(notification);
             Context context = new Context();
@@ -49,13 +50,14 @@ public class NotificationService implements INotificationService {
             context.setVariable("amount", orderPlacedEvent.getTotalAmount());
             context.setVariable("date", orderPlacedEvent.getCreatedAt());
             context.setVariable("items", orderPlacedEvent.getOrderItemEvents());
+            context.setVariable("address", orderPlacedEvent.getDeliveryAddressEvent());
             String htmlContent = springTemplateEngine.process("order-confirmation", context);
             MimeMessage mimeMessage = javaMailSender.createMimeMessage();
             MimeMessageHelper mimeMessageHelper = new MimeMessageHelper(mimeMessage, true);
             mimeMessageHelper.setTo(orderPlacedEvent.getEmail());
             mimeMessageHelper.setSubject("✅ ORDER CONFIRMATION");
             mimeMessageHelper.setText(htmlContent, true);
-            /*SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
+            /* SimpleMailMessage simpleMailMessage = new SimpleMailMessage();
             simpleMailMessage.setTo(orderPlacedEvent.getEmail());
             simpleMailMessage.setCc("sa.abbu3@gmail.com");
             simpleMailMessage.setSubject("✅ ORDER CONFIRMATION");

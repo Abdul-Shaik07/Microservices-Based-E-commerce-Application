@@ -19,4 +19,5 @@ public class OrderPlacedEvent {
     private String email;
     private String username;
     private List<OrderItemEvent> orderItemEvents;
+    private DeliveryAddressEvent deliveryAddressEvent;
 }

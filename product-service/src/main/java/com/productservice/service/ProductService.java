@@ -1,9 +1,14 @@
 package com.productservice.service;
+import com.productservice.client.InventoryClient;
 import com.productservice.dto.ProductDto;
+import com.productservice.dto.SizeStockRequest;
+import com.productservice.enums.Size;
 import com.productservice.event.ProductEvent;
+import com.productservice.event.SizeStockEvent;
 import com.productservice.exception.*;
 import com.productservice.model.Product;
 import com.productservice.repository.ProductRepository;
+import com.productservice.response.InventoryResponse;
 import com.productservice.response.PageResponse;
 import com.productservice.response.ProductResponse;
 import lombok.RequiredArgsConstructor;
@@ -13,15 +18,14 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
-
-import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 @Service
 @RequiredArgsConstructor
@@ -30,29 +34,31 @@ public class ProductService implements IProductService{
     private final ProductRepository productRepository;
     private final ModelMapper modelMapper;
     private final KafkaTemplate<String, ProductEvent> kafkaTemplate;
-
+    private final InventoryClient inventoryClient;
 
     @Override
     @CacheEvict(value = "products", allEntries = true)
     public ProductResponse registerProduct(ProductDto productDto) {
 
-        if(productDto.getPrice() != null) {
-            if(productDto.getPrice() <= 0) {
-                throw new ProductPriceIsLessThanZeroException("price is less than 0");
-            }
+        if(productDto.getPrice() != null && productDto.getPrice() <= 0) {
+            throw new ProductPriceIsLessThanZeroException("price is less than 0");
         }
+        log.info("before validate stock method");
+        validateStock(productDto);
+
+        log.info("after validate stock method");
 
         Product product = modelMapper.map(productDto, Product.class);
-
-
+        log.info("Product: {}", product);
         Product savedProduct = productRepository.save(product);
-        publishProductEvent(savedProduct);
+        publishProductEvent(savedProduct, productDto);
         return mapToResponse(savedProduct);
     }
 
     @Override
     @CacheEvict(value = "products", allEntries = true)
     public ProductResponse updateProduct(ProductDto productDto, Long id) {
+
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ProductIdNotFoundException("Id is not found to update"));
 
@@ -62,13 +68,14 @@ public class ProductService implements IProductService{
 
         if(productDto.getPrice() != null) {
             if(productDto.getPrice() <= 0) {
-                throw new ProductPriceIsLessThanZeroException("product price is lessthan 0");
+                throw new ProductPriceIsLessThanZeroException("product price is  less than 0");
             }
         }
 
+        validateStock(productDto);
         modelMapper.map(productDto, product);
         Product savedProduct = productRepository.save(product);
-        publishProductEvent(savedProduct);
+        publishProductEvent(savedProduct, productDto);
         return mapToResponse(savedProduct);
     }
 
@@ -140,8 +147,7 @@ public class ProductService implements IProductService{
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
         Page<Product> byIsDeletedFalse = productRepository.findByIsDeletedFalse(pageRequest);
 //        return byIsDeletedFalse.getContent().stream().map(this::mapToResponse).toList();
-
-        return new PageResponse<>(byIsDeletedFalse.getContent().stream().map(this::mapToResponse).toList(),
+        return new PageResponse<>(byIsDeletedFalse.getContent().stream().map(this::mapToBasicResponse).toList(),
                 page, size, (int) byIsDeletedFalse.getTotalElements());
     }
 
@@ -150,7 +156,8 @@ public class ProductService implements IProductService{
     public PageResponse<ProductResponse> deletedProducts(int page, int size, String sortBy) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
         Page<Product> byIsDeletedTrue = productRepository.findByIsDeletedTrue(pageRequest);
-        return new PageResponse<>(byIsDeletedTrue.getContent().stream().map(this::mapToResponse).toList(), page, size, (int) byIsDeletedTrue.getTotalElements());
+        return new PageResponse<>(byIsDeletedTrue.getContent().stream()
+                .map(this::mapToResponse).toList(), page, size, (int) byIsDeletedTrue.getTotalElements());
 
     }
 
@@ -158,7 +165,8 @@ public class ProductService implements IProductService{
     @CacheEvict(value = {"products", "deleted-products"}, allEntries = true)
     public String restoreProduct(Long id) {
         // System.out.println("Hello ");
-        Product idNotFound = productRepository.findById(id).orElseThrow(() -> new ProductIdNotFoundException("Id not found"));
+        Product idNotFound = productRepository.findById(id)
+                .orElseThrow(() -> new ProductIdNotFoundException("Id not found"));
        // System.out.println("Before: " + idNotFound.isDeleted());
         idNotFound.setDeleted(false);
        // System.out.println("After: " + idNotFound.isDeleted());
@@ -166,14 +174,65 @@ public class ProductService implements IProductService{
         return "Product Restored with an Id: " +id;
     }
 
-    private ProductResponse mapToResponse(Product product) {
+    @Override
+    public PageResponse<ProductResponse> findAllProductsWithStock(int page, int size, String sortBy) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
+
+        Page<Product> products = productRepository.findByIsDeletedFalse(pageRequest);
+
+        List<ProductResponse> response = products.getContent().stream()
+                .map(this::mapToResponse) // 🔥 includes inventory
+                .toList();
+
+        return new PageResponse<>(response, page, size, (int) products.getTotalElements());
+    }
+
+    private ProductResponse mapToBasicResponse(Product product) {
         return modelMapper.map(product, ProductResponse.class);
     }
 
-    public void publishProductEvent(Product product) {
+    public ProductResponse mapToResponse(Product product) {
 
-        ProductEvent productEvent = new ProductEvent(product.getId(), product.getStock());
-        log.info("Received PRODUCT EVENT: {}", productEvent);
+        ProductResponse productResponse = modelMapper.map(product, ProductResponse.class);
+
+        try {
+            List<InventoryResponse> stockByProduct = inventoryClient.getStockByProduct(product.getId());
+            productResponse.setSizeStock(stockByProduct);
+        } catch (Exception e) {
+            log.error("Inventory service failed for productId: {}", product.getId());
+            productResponse.setSizeStock(List.of()); // fallback
+        }
+
+        return productResponse;
+
+    }
+
+    private void validateStock(ProductDto productDto) {
+        Set<Size> sizes = new HashSet<>(productDto.getSizes());
+        Set<Size> stockSizes = productDto.getStock().stream()
+                .map(SizeStockRequest::getSize)
+                .collect(Collectors.toSet());
+        if (!sizes.equals(stockSizes)) {
+            throw new RuntimeException("Sizes and stock mismatch");
+        }
+        if (productDto.getStock().size() != stockSizes.size()) {
+            throw new RuntimeException("Duplicate sizes in stock");
+        }
+    }
+
+    public void publishProductEvent(Product product, ProductDto productDto) {
+
+        List<SizeStockEvent> stockList = productDto.getStock().stream().map(s -> {
+                    SizeStockEvent sizeStockEvent = new SizeStockEvent();
+                    sizeStockEvent.setQuantity(s.getQuantity());
+                    sizeStockEvent.setSize(String.valueOf(s.getSize()));
+                    return sizeStockEvent;
+                }).toList();
+        ProductEvent productEvent = new ProductEvent();
+        productEvent.setProductId(product.getId());
+        productEvent.setProductName(product.getProductName());
+        productEvent.setSizeStock(stockList);
+        log.info("Sending PRODUCT EVENT: {}", productEvent);
         kafkaTemplate.send("product-topic-v1", productEvent);
         log.info("Product Event SENT for productId:{}", product.getId());
     }

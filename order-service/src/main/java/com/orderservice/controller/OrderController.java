@@ -41,15 +41,11 @@ public class OrderController {
         return ResponseEntity.status(200).body(iOrderService.getOrderDetailsByOrderId(orderId));
     }
 
-
-//    @GetMapping("/getOrdersByPaginationWithUserId/{userId}")
-//    public ResponseEntity<Page<OrderResponse>> getOrdersByPaginationWithUserId(@PathVariable Long userId,
-//                                                                               @RequestParam(defaultValue = "0") int page,
-//                                                                               @RequestParam(defaultValue = "5") int size) {
-//        return ResponseEntity.ok(iOrderService.getOrdersByPaginationWithUserId(userId, page, size));
-//    }
-
-
-
-
+    @GetMapping("/getOrdersByPaginationWithUserId")
+    public ResponseEntity<Page<OrderResponse>> getOrdersByPaginationWithUserId(@RequestParam(defaultValue = "0") int page,
+                                                                               @RequestParam(defaultValue = "5") int size,
+                                                                               HttpServletRequest httpServletRequest) {
+        Long userId = Long.parseLong(httpServletRequest.getHeader("X-User-Id"));
+        return ResponseEntity.ok(iOrderService.getOrdersByPaginationWithUserId(userId, page, size));
+    }
 }

@@ -9,11 +9,12 @@ public class RouteValidator {
 
     public static final List<String> openApiEndPoints = List.of(
             "/auth/api/login",
-            "/auth/api/register"
+            "/auth/api/register",
+            "/products/api/public"
     );
 
     public Predicate<String> isSecured =
             uri -> openApiEndPoints
                     .stream()
-                    .noneMatch(uri::contains);
+                    .noneMatch(uri::startsWith);
 }

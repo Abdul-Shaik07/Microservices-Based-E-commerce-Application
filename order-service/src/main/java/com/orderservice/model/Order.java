@@ -1,5 +1,7 @@
 package com.orderservice.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.orderservice.response.Type;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -29,6 +31,19 @@ public class Order {
     private LocalDateTime updatedAt;
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
+    private String fullName;
+    private String mobileNumber;
+    private String email;
+    private String doorNumber;
+    private String landmark;
+    private String street;
+    private String city;
+    private String state;
+    private String country;
+    private String pincode;
+    @JsonProperty("isDefault")
+    private boolean isDefault;
+    private Type type;
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
     private List<OrderItem> orderItems;
 }

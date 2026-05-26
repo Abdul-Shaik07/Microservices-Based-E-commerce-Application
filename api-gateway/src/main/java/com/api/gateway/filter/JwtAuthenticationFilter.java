@@ -28,6 +28,8 @@ public class JwtAuthenticationFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
 
         String path = exchange.getRequest().getURI().getPath();
+        log.info("PATH:{}", path);
+        log.info("IS SECURED:{}", routeValidator.isSecured.test(path));
         if(!routeValidator.isSecured.test(path)) {
             System.out.println("first debugging");
             return chain.filter(exchange);
@@ -82,8 +84,6 @@ public class JwtAuthenticationFilter implements WebFilter {
                 .request(builder -> builder.header("X-User-Id", String.valueOf(userId))
                         .header("X-User-Email", email)
                         .header("X-User-Name", username)).build();
-
-
 
         UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken =
                 new UsernamePasswordAuthenticationToken(username,

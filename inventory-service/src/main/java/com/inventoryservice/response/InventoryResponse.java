@@ -8,5 +8,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class InventoryResponse {
-    private boolean inStock;
+    private String size;
+    private Integer stock;
 }

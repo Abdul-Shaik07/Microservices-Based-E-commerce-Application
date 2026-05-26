@@ -26,17 +26,24 @@ public class SecurityConfig {
     public SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity serverHttpSecurity) {
         return serverHttpSecurity.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
-                        .pathMatchers("/auth/**").permitAll()
+                        .pathMatchers("/auth/api/registerUser", "/auth/api/login").permitAll()
                         .pathMatchers("/actuator/**").permitAll()
-                        .pathMatchers(HttpMethod.POST, "/products/api/**").hasRole("ADMIN")
-                        .pathMatchers(HttpMethod.PUT, "/products/api/**").hasRole("ADMIN")
-                        .pathMatchers(HttpMethod.DELETE, "/products/api/**").hasRole("ADMIN")
-                        .pathMatchers(HttpMethod.GET, "/products/api/**").hasAnyRole("ADMIN", "USER")
+                        .pathMatchers("/products/api/public/**").permitAll()
+
+                        // ✅ Profile APIs
+                        .pathMatchers(HttpMethod.PUT, "/auth/api/update-user").hasRole("USER")
+                        .pathMatchers(HttpMethod.GET, "/auth/api/get-user-profile").hasRole("USER")
+
+                        .pathMatchers("/products/api/admin/**").hasRole("ADMIN")
+//                        .pathMatchers(HttpMethod.PUT, "/products/api/**").hasRole("ADMIN")
+//                        .pathMatchers(HttpMethod.DELETE, "/products/api/**").hasRole("ADMIN")
+//                        .pathMatchers(HttpMethod.GET, "/products/api/**").hasAnyRole("ADMIN", "USER")
                         .pathMatchers("/cart/api/**").hasRole("USER")
                         .pathMatchers(HttpMethod.POST, "/order/api/**").hasRole("USER")
                         .pathMatchers(HttpMethod.GET, "/order/api/**").hasRole("USER")
                         .pathMatchers(HttpMethod.PUT, "/order/api/**").hasRole("USER")
                         .pathMatchers(HttpMethod.DELETE, "/order/api/**").hasRole("USER")
+                        .pathMatchers("/address/api/**").hasRole("USER")
                         .anyExchange().authenticated())
                 .addFilterAt(jwtAuthenticationFilter, SecurityWebFiltersOrder.AUTHENTICATION)
                 .build();
@@ -48,7 +55,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(List.of("http://localhost:5173"));
-        config.setAllowedMethods(List.of("GET","POST","PUT","DELETE","OPTIONS"));
+        config.setAllowedMethods(List.of("GET","POST","PUT","DELETE","PATCH","OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
 

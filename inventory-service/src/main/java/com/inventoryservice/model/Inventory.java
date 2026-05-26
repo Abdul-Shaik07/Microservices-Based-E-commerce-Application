@@ -1,7 +1,6 @@
 package com.inventoryservice.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -10,10 +9,13 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Data
 @Entity
+@Table(name = "inventory", uniqueConstraints = @UniqueConstraint(columnNames = {"productId", "size"}))
 public class Inventory {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
     private Long productId;
-    private Integer stock;
-
+    private String size;
+    private Integer availableQuantity;
 }

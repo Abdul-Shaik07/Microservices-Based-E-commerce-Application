@@ -13,12 +13,18 @@ import org.modelmapper.ModelMapper;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+import static org.springframework.data.jpa.domain.AbstractPersistable_.id;
 
 @Service
 @RequiredArgsConstructor
@@ -78,6 +84,32 @@ public class AuthService implements IAuthService {
         return response;
     }
 
+    @Override
+    public UserResponse updateUser(UserRequest userRequest, String username) {
+
+        UserEntity user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UsernameNotFoundException("user not found"));
+
+//        String username = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
+//
+//        UserEntity user = userRepository.findByUsername(username)
+//                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        user.setUsername(userRequest.getUsername());
+        user.setEmail(userRequest.getEmail());
+        user.setMobileNumber(userRequest.getMobileNumber());
+        UserEntity updatedUser = userRepository.save(user);
+        return mapToResponse(updatedUser);
+    }
+
+    @Override
+    public UserResponse getUserProfile(String username) {
+//        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        UserEntity user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("user not found"));
+
+        return mapToResponse(user);
+    }
 
     private UserResponse mapToResponse(UserEntity userEntity) {
 //        UserResponse userResponse = new UserResponse();

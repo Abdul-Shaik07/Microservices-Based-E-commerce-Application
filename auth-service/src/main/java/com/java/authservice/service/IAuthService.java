@@ -10,5 +10,7 @@ public interface IAuthService {
 
     UserResponse registerUser(UserRequest userRequest);
     Map<String, String> login(UserRequest userRequest);
+    UserResponse updateUser(UserRequest userRequest, String username);
 
+    UserResponse getUserProfile(String username);
 }

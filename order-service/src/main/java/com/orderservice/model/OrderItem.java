@@ -20,6 +20,7 @@ public class OrderItem {
     private String description;
     private Double price;
     private Integer quantity;
+    private String size;
     @ManyToOne
     @JoinColumn(name = "order_id")
     private Order order;

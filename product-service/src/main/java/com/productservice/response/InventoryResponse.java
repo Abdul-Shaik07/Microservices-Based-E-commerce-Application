@@ -1,0 +1,13 @@
+package com.productservice.response;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class InventoryResponse {
+    private String size;
+    private Integer stock;
+}

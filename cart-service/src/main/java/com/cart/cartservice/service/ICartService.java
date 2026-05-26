@@ -9,7 +9,7 @@ import com.cart.cartservice.response.CartResponse;
 public interface ICartService {
     CartResponse addToCart(AddToCartRequest addToCartRequest, Long userId);
     CartResponse updateQuantity(UpdateQuantityRequest updateQuantityRequest, Long userId);
-    CartResponse removeItem(Long userId, Long productId);
+    CartResponse removeItem(Long userId, Long productId, String size);
     CartResponse getCart(Long userId);
     String clearCart(Long userId);
 
