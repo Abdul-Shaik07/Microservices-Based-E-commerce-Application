@@ -8,6 +8,18 @@ resilience4j:
         failureRateThreshold: 50
         slidingWindowSize: 5
         waitDurationInOpenState: 10s
+      inventoryService:
+        failureRateThreshold: 50
+        slidingWindowSize: 5
+        waitDurationInOpenState: 10s
+    retry:
+      instances:
+        productService:
+          maxAttempts: 3
+          waitDuration: 2s
+        inventoryService:
+          maxAttempts: 3
+          waitDuration: 2s
 
 spring:
   application:

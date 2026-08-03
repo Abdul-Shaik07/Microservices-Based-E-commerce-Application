@@ -19,7 +19,7 @@
         </processorPath>
         <module name="AddressService" />
       </profile>
-      <profile name="Annotation profile for InventoryService" enabled="true">
+      <profile name="Annotation profile for VendorService" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
@@ -27,10 +27,10 @@
           <entry name="$MAVEN_REPOSITORY$/org/projectlombok/lombok/1.18.42/lombok-1.18.42.jar" />
         </processorPath>
         <module name="vendor-service" />
-        <module name="auth-service" />
         <module name="cart-service" />
-        <module name="inventory-service" />
+        <module name="auth-service" />
         <module name="payment-service" />
+        <module name="inventory-service" />
         <module name="api-gateway" />
         <module name="product-service" />
         <module name="order-service" />

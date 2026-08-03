@@ -16,6 +16,7 @@ import com.cart.cartservice.response.CartResponse;
 import com.cart.cartservice.response.InventoryResponse;
 import com.cart.cartservice.response.ProductResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +43,7 @@ public class CartService implements ICartService {
     private static final Logger log = LoggerFactory.getLogger(CartService.class);
 
     @Override
+    @Retry(name="productService")
     @CircuitBreaker(name = "productService", fallbackMethod = "productFallBack")
     public CartResponse addToCart(AddToCartRequest addToCartRequest, Long userId) {
 
@@ -49,7 +51,8 @@ public class CartService implements ICartService {
         log.info("Finding product id from product-service");
 
         // fetch the product id from product-service using feign client.
-        ProductResponse productById = productClient.findProductById(addToCartRequest.getProductId());
+        // ProductResponse productById = productClient.findProductById(addToCartRequest.getProductId());
+        ProductResponse productById = getProductById(addToCartRequest);
 
         if (productById == null) {
             throw new RuntimeException("Product not found");
@@ -58,20 +61,22 @@ public class CartService implements ICartService {
         log.info("Product Response: {}", productById);
 
         // ✅ Step 2: Fetch inventory
-        List<InventoryResponse> stocks =
-                inventoryClient.getStockByProduct(addToCartRequest.getProductId());
+//        List<InventoryResponse> stockByProduct =
+//                inventoryClient.getStockByProduct(addToCartRequest.getProductId());
+
+        List<InventoryResponse> stockByProduct = getStockByProduct(addToCartRequest);
 
         log.info("Requested size: {}", addToCartRequest.getSize());
-        log.info("Available inventory: {}", stocks);
+        log.info("Available inventory: {}", stockByProduct);
 
 
         // ✅ Step 3: Find matching size safely
-        InventoryResponse inventoryResponse = stocks.stream()
+        InventoryResponse inventoryResponse = stockByProduct.stream()
                 .filter(s -> s.getSize() != null &&
                         s.getSize().trim().equalsIgnoreCase(addToCartRequest.getSize().trim()))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException(
-                        "Size '" + addToCartRequest.getSize() + "' not available. Available: " + stocks
+                        "Size '" + addToCartRequest.getSize() + "' not available. Available: " + stockByProduct
                 ));
 
         log.info("Matched inventory size: {}", inventoryResponse.getSize());
@@ -123,6 +128,18 @@ public class CartService implements ICartService {
         return mapToResponse(cart);
     }
 
+    @CircuitBreaker(name = "productService", fallbackMethod = "productFallBack")
+    @Retry(name = "productService")
+    public ProductResponse getProductById(AddToCartRequest addToCartRequest) {
+        return productClient.findProductById(addToCartRequest.getProductId());
+    }
+
+    @CircuitBreaker(name = "inventoryService", fallbackMethod = "inventoryFallBack")
+    @Retry(name = "inventoryService")
+    public List<InventoryResponse> getStockByProduct(AddToCartRequest addToCartRequest) {
+        return inventoryClient.getStockByProduct(addToCartRequest.getProductId());
+    }
+
     @Override
     public CartResponse updateQuantity(UpdateQuantityRequest updateQuantityRequest, Long userId) {
         log.info("USER-ID: {}", userId);
@@ -156,6 +173,7 @@ public class CartService implements ICartService {
         cartRepository.save(cart);
         return mapToResponse(cart);
     }
+
 
     @Override
     public CartResponse removeItem(Long userId, Long productId, String size) {
@@ -228,5 +246,11 @@ public class CartService implements ICartService {
     public CartResponse productFallBack(AddToCartRequest addToCartRequest, Long userId, Exception exception) {
         log.error("🔥 Actual error in addToCart(): ", exception);
         throw new ProductFallBackException("Cart operation failed: " + exception.getMessage());
+    }
+
+    public List<InventoryResponse> inventoryFallBack(AddToCartRequest addToCartRequest, Exception exception) {
+        log.error("INVENTORY SERVICE is stopped:", exception);
+        throw new InventoryFallBackException("INVENTORY-SERVICE is stopped: ", exception.getMessage());
+
     }
 }
